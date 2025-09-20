@@ -4,6 +4,7 @@ import { SubmitHandler, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import z from 'zod';
 import { required } from 'zod/v4-mini';
+import { useState, useEffect } from 'react';
 
 const schema = z.object({
   name: z.string().min(2).max(100),
@@ -21,20 +22,47 @@ const initialValues: FormFields = {
 
 export default function CrearAuthorForm() {
 
-    const {register, handleSubmit, setError, formState: {errors, isSubmitting}} = useForm<FormFields>({
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+    const {register, handleSubmit, setError, reset, formState: {errors, isSubmitting}} = useForm<FormFields>({
         defaultValues: initialValues,
         resolver: zodResolver(schema)
     });
 
-
-    const onSubmit: SubmitHandler<FormFields> = async (data) =>{
-        try {
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            console.log('Form submitted:', data);
-        } catch (error) {
-            setError('name', {message: 'Error submitting form'});
-            console.error('Submission error:', error);
+    // Limpiar el mensaje de éxito después de 3 segundos
+    useEffect(() => {
+        if (successMessage) {
+            const timer = setTimeout(() => {
+                setSuccessMessage(null);
+            }, 3000);
+            return () => clearTimeout(timer);
         }
+    }, [successMessage]);
+
+
+    const onSubmit: SubmitHandler<FormFields> = async (data) => {
+      try {
+        const response = await fetch('/api/authors', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+          throw new Error('Error submitting form');
+        }
+
+        console.log('Form submitted:', data);
+        // Limpiar el formulario después de crear exitosamente
+        reset();
+        // Mostrar mensaje de éxito
+        setSuccessMessage(`¡Autor "${data.name}" creado exitosamente!`);
+      } catch (error) {
+        setError('name', { message: 'Error submitting form' });
+        console.error('Submission error:', error);
+      }
     }
     
         
@@ -42,6 +70,19 @@ export default function CrearAuthorForm() {
   return (
     <div className="p-4">
       <h1 className="text-2xl font-bold mb-4">Crear Author Form</h1>
+      
+      {/* Notificación de éxito */}
+      {successMessage && (
+        <div className="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg shadow-md">
+          <div className="flex items-center">
+            <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            <span className="font-medium">{successMessage}</span>
+          </div>
+        </div>
+      )}
+
         <form className="w-2/3 p-5 flex flex-col gap-4 bg-gray-100 rounded shadow text-black" onSubmit={handleSubmit(onSubmit)}>  
             <h3 className="text-lg font-bold">Nombre</h3>
             <input 
@@ -72,6 +113,12 @@ export default function CrearAuthorForm() {
                 {isSubmitting ? 'Creando...' : 'Crear Author'}
             </button>
         </form>
+
+        <div className="mt-4">
+        <button className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition" onClick={() => window.location.href = '/authors'}>
+          Volver a Authors
+        </button>
+      </div>
     </div>
   );
 }
