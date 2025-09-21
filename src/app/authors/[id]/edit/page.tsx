@@ -1,11 +1,12 @@
 import EditAuthorForm from './_components/EditAuthorForm';
 
 interface EditAuthorPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
-export default function EditAuthorPage({ params }: EditAuthorPageProps) {
-  return <EditAuthorForm authorId={params.id} />;
+export default async function EditAuthorPage({ params }: EditAuthorPageProps) {
+  const { id } = await params;
+  return <EditAuthorForm authorId={id} />;
 }
